@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="PortfolioApi.Tests/PortfolioApi.Tests.csproj" Id="e85968e6-eac1-4593-ad54-238697c7637b" />
   <Project Path="PortfolioApi/PortfolioApi.csproj" />
 </Solution>

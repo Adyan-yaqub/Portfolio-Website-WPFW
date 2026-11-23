@@ -181,4 +181,8 @@ C:\Users\yaqub\Desktop\Portfolio Website WPFW\PortfolioApi\PortfolioApi\obj\Debu
 C:\Users\yaqub\Desktop\Portfolio Website WPFW\PortfolioApi\PortfolioApi\obj\Debug\net10.0\compressed\3s3tyymkuv-{0}-oer4ceacw9-oer4ceacw9.gz
 C:\Users\yaqub\Desktop\Portfolio Website WPFW\PortfolioApi\PortfolioApi\obj\Debug\net10.0\compressed\lpysnn51q0-{0}-v1vy2to33n-v1vy2to33n.gz
 C:\Users\yaqub\Desktop\Portfolio Website WPFW\PortfolioApi\PortfolioApi\obj\Debug\net10.0\compressed\38doytoun6-{0}-ysew0n4kjn-ysew0n4kjn.gz
-C:\Users\yaqub\Desktop\Portfolio Website WPFW\PortfolioApi\PortfolioApi\obj\Debug\net10.0\staticwebassets.upToDateCheck.txt
+C:\Users\yaqub\Desktop\Portfolio Website WPFW\PortfolioApi\PortfolioApi\bin\Debug\net10.0\xunit.abstractions.dll
+C:\Users\yaqub\Desktop\Portfolio Website WPFW\PortfolioApi\PortfolioApi\bin\Debug\net10.0\xunit.assert.dll
+C:\Users\yaqub\Desktop\Portfolio Website WPFW\PortfolioApi\PortfolioApi\bin\Debug\net10.0\xunit.core.dll
+C:\Users\yaqub\Desktop\Portfolio Website WPFW\PortfolioApi\PortfolioApi\bin\Debug\net10.0\xunit.execution.dotnet.dll
+C:\Users\yaqub\Desktop\Portfolio Website WPFW\PortfolioApi\PortfolioApi\bin\Debug\net10.0\xunit.runner.visualstudio.testadapter.dll
