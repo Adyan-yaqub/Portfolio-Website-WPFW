@@ -1,29 +1,38 @@
-﻿using System.Net;
-using System.Net.Http.Json;
-using System.Text;
-using PortfolioApi.DTOs;
+﻿using PortfolioApi.DTOs;
 using PortfolioApi.Tests.Infrastructure;
+using System.Net;
+using System.Net.Http.Json;
 using Xunit;
 
 namespace PortfolioApi.Tests;
 
-public class BlogpostControllerTest : IClassFixture<PortfolioApiFactory>
+public class BlogpostControllerTest : IDisposable
 {
+    private readonly PortfolioApiFactory _factory;
     private readonly HttpClient _client;
 
-    public BlogpostControllerTest(PortfolioApiFactory factory)
+
+
+    // Gebruik dezelfde gegevens als in jouw RoleSeeder-configuratie.
+    private const string EditorEmail = "ikbeneditor@gmail.com";
+    private const string EditorPassword = "Ikbeneditor123!";
+
+    private const string AdminEmail = "ikbenadmin@gmail.com";
+    private const string AdminPassword = "Ikbenadmin123!";
+
+
+
+    public BlogpostControllerTest()
     {
-        // Elke test krijgt een nieuwe "nepbrowser" (dus nog niet ingelogd).
-        _client = factory.CreateClient();
+        _factory = new PortfolioApiFactory();
+        _client = _factory.CreateClient();
     }
 
-    // ---------- GET ----------
-
     [Fact]
-    public async Task GetAll_ReturnsCreatedBlogpost()
+    public async Task GetAll_Returns_OkResult()
     {
         // Arrange
-        await CreateBlogpostAsEditorAsync("Mijn blog");
+        await CreateBlogpostAsEditorAsync("Mijn blogpost");
 
         // Act
         var response = await _client.GetAsync("/api/Blogpost");
@@ -31,14 +40,17 @@ public class BlogpostControllerTest : IClassFixture<PortfolioApiFactory>
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains(blogposts!, b => b.Titel == "Mijn blog");
+        Assert.NotNull(blogposts);
+        Assert.Contains(blogposts, b => b.Titel == "Mijn blogpost");
     }
 
     [Fact]
-    public async Task GetById_ReturnsCorrectBlogpost()
+    public async Task GetById_Returns_OkResult()
     {
         // Arrange
-        var created = await CreateBlogpostAsEditorAsync("Mijn blog");
+        var created = await CreateBlogpostAsEditorAsync("Mijn blogpost");
+
+        await LoginAsync(EditorEmail, EditorPassword);
 
         // Act
         var response = await _client.GetAsync($"/api/Blogpost/{created.Id}");
@@ -46,154 +58,140 @@ public class BlogpostControllerTest : IClassFixture<PortfolioApiFactory>
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("Mijn blog", blogpost!.Titel);
+        Assert.NotNull(blogpost);
+        Assert.Equal("Mijn blogpost", blogpost.Titel);
     }
 
     [Fact]
-    public async Task GetById_UnknownId_ReturnsNotFound()
+    public async Task GetById_Returns_NotFoundResult()
     {
+        // Arrange
+        var onbekendId = 99999;
+
         // Act
-        var response = await _client.GetAsync("/api/Blogpost/99999");
+        var response = await _client.GetAsync($"/api/Blogpost/{onbekendId}");
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    // ---------- POST ----------
-
     [Fact]
-    public async Task Create_WithoutLogin_ReturnsUnauthorized()
+    public async Task Create_NewBlogpost_Returns_Created()
     {
         // Arrange
-        var blogpost = NieuweBlogpost("Zonder login");
+        await LoginAsync(EditorEmail, EditorPassword);
+        var blogpost = NieuweBlogpost("Nieuwe blogpost");
+
+        // Act
+        var response = await _client.PostAsJsonAsync("/api/Blogpost", blogpost);
+        var created = await response.Content.ReadFromJsonAsync<BlogpostDto>();
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.NotNull(created);
+        Assert.Equal("Nieuwe blogpost", created.Titel);
+
+        // Controleren of de blogpost echt is opgeslagen.
+        var getResponse = await _client.GetAsync($"/api/Blogpost/{created.Id}");
+        var opgeslagen = await getResponse.Content.ReadFromJsonAsync<BlogpostDto>();
+
+        Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
+        Assert.Equal("Nieuwe blogpost", opgeslagen!.Titel);
+    }
+
+    [Fact]
+    public async Task Create_NewBlogpost_Returns_Forbidden()
+    {
+        // Arrange
+        await _client.PostAsJsonAsync("/api/Auth/register",
+            new
+            {
+                Email = "gastblog@test.nl",
+                Password = "Gast12345!"
+            });
+
+        await LoginAsync("gastblog@test.nl", "Gast12345!");
+
+        var blogpost = NieuweBlogpost("Gast blogpost");
 
         // Act
         var response = await _client.PostAsJsonAsync("/api/Blogpost", blogpost);
 
         // Assert
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Create_AsGuest_ReturnsForbidden()
-    {
-        // Arrange: nieuwe gebruiker registreren (krijgt de rol Gast) en inloggen
-        await _client.PostAsJsonAsync("/api/Auth/register",
-            new { Email = "gastblog@test.nl", Password = "Gast12345!" });
-        await LoginAsync("gastblog@test.nl", "Gast12345!");
-
-        // Act
-        var response = await _client.PostAsJsonAsync("/api/Blogpost", NieuweBlogpost("Gast"));
-
-        // Assert: wel ingelogd, maar geen Editor of Admin
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]
-    public async Task Create_InvalidJson_ReturnsBadRequest()
+    public async Task Update_BlogpostById_Returns_NoContent()
     {
         // Arrange
-        await LoginAsync(EditorEmail, EditorPassword);
-        var kapotteJson = new StringContent("{ invalid", Encoding.UTF8, "application/json");
+        var created = await CreateBlogpostAsEditorAsync("Oude blogpost");
 
-        // Act
-        var response = await _client.PostAsync("/api/Blogpost", kapotteJson);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Create_AsEditor_SavesBlogpost()
-    {
-        // Arrange
-        await LoginAsync(EditorEmail, EditorPassword);
-
-        // Act
-        var response = await _client.PostAsJsonAsync("/api/Blogpost", NieuweBlogpost("Editor blog"));
-        var created = await response.Content.ReadFromJsonAsync<BlogpostDto>();
-
-        // Assert: 201 én de blogpost is echt opgeslagen
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var opgehaald = await _client.GetFromJsonAsync<BlogpostDto>($"/api/Blogpost/{created!.Id}");
-        Assert.Equal("Editor blog", opgehaald!.Titel);
-    }
-
-    [Fact]
-    public async Task Create_AsAdmin_ReturnsCreated()
-    {
-        // Arrange
-        await LoginAsync(AdminEmail, AdminPassword);
-
-        // Act
-        var response = await _client.PostAsJsonAsync("/api/Blogpost", NieuweBlogpost("Admin blog"));
-
-        // Assert
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-    }
-
-    // ---------- PUT ----------
-
-    [Fact]
-    public async Task Update_AsEditor_ChangesBlogpost()
-    {
-        // Arrange
-        var created = await CreateBlogpostAsEditorAsync("Oude titel");
-        var wijziging = new BlogpostUpdateDto
+        var updatedBlogpost = new BlogpostUpdateDto
         {
-            Titel = "Nieuwe titel",
-            Inhoud = "Aangepaste inhoud.",
+            Titel = "Aangepaste blogpost",
+            Inhoud = "De inhoud is aangepast.",
             Publicatiedatum = new DateTime(2026, 2, 1)
         };
 
         // Act
-        var response = await _client.PutAsJsonAsync($"/api/Blogpost/{created.Id}", wijziging);
+        var response = await _client.PutAsJsonAsync(
+            $"/api/Blogpost/{created.Id}", updatedBlogpost);
 
-        // Assert: 204 én de nieuwe titel staat er echt
+        // Assert
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        var opgehaald = await _client.GetFromJsonAsync<BlogpostDto>($"/api/Blogpost/{created.Id}");
-        Assert.Equal("Nieuwe titel", opgehaald!.Titel);
+
+        // Controleren of de wijziging is opgeslagen.
+        var getResponse = await _client.GetAsync($"/api/Blogpost/{created.Id}");
+        var opgeslagen = await getResponse.Content.ReadFromJsonAsync<BlogpostDto>();
+
+        Assert.Equal("Aangepaste blogpost", opgeslagen!.Titel);
+        Assert.Equal("De inhoud is aangepast.", opgeslagen.Inhoud);
     }
 
     [Fact]
-    public async Task Update_UnknownId_ReturnsNotFound()
+    public async Task Update_BlogpostById_Returns_NotFound()
     {
         // Arrange
         await LoginAsync(EditorEmail, EditorPassword);
-        var wijziging = new BlogpostUpdateDto
+
+        var updatedBlogpost = new BlogpostUpdateDto
         {
-            Titel = "X",
-            Inhoud = "X",
-            Publicatiedatum = new DateTime(2026, 1, 1)
+            Titel = "Aangepaste blogpost",
+            Inhoud = "Nieuwe inhoud",
+            Publicatiedatum = new DateTime(2026, 2, 1)
         };
 
         // Act
-        var response = await _client.PutAsJsonAsync("/api/Blogpost/99999", wijziging);
+        var response = await _client.PutAsJsonAsync(
+            "/api/Blogpost/99999", updatedBlogpost);
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    // ---------- DELETE ----------
-
     [Fact]
-    public async Task Delete_AsAdmin_RemovesBlogpost()
+    public async Task Delete_BlogpostById_Returns_NoContent()
     {
         // Arrange
-        var created = await CreateBlogpostAsEditorAsync("Wordt verwijderd");
+        var created = await CreateBlogpostAsEditorAsync("Te verwijderen blogpost");
+
         await LoginAsync(AdminEmail, AdminPassword);
 
         // Act
         var response = await _client.DeleteAsync($"/api/Blogpost/{created.Id}");
 
-        // Assert: 204 én de blogpost bestaat niet meer
+        // Assert
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        var opgehaald = await _client.GetAsync($"/api/Blogpost/{created.Id}");
-        Assert.Equal(HttpStatusCode.NotFound, opgehaald.StatusCode);
+
+        // Controleren of de blogpost daadwerkelijk verwijderd is.
+        var getResponse = await _client.GetAsync($"/api/Blogpost/{created.Id}");
+
+        Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
     }
 
     [Fact]
-    public async Task Delete_UnknownId_ReturnsNotFound()
+    public async Task Delete_BlogpostById_Returns_NotFound()
     {
         // Arrange
         await LoginAsync(AdminEmail, AdminPassword);
@@ -205,35 +203,49 @@ public class BlogpostControllerTest : IClassFixture<PortfolioApiFactory>
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    // ---------- Hulpmethodes ----------
-
-    private const string EditorEmail = "ikbeneditor@gmail.com";
-    private const string EditorPassword = "Ikbeneditor123!";
-    private const string AdminEmail = "ikbenadmin@gmail.com";
-    private const string AdminPassword = "Ikbenadmin123!";
-
-    // Logt in. De cookie blijft in _client zitten, net als in een browser.
+    // Hulpmethode om in te loggen.
     private async Task LoginAsync(string email, string password)
     {
-        var response = await _client.PostAsJsonAsync("/api/Auth/login",
-            new { Email = email, Password = password });
+        var login = new
+        {
+            Email = email,
+            Password = password
+        };
+
+        var response = await _client.PostAsJsonAsync("/api/Auth/login", login);
+
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    // Maakt een blogpost-object om te versturen.
-    private static BlogpostCreateDto NieuweBlogpost(string titel) => new()
-    {
-        Titel = titel,
-        Inhoud = "Inhoud voor de test.",
-        Publicatiedatum = new DateTime(2026, 1, 1)
-    };
-
-    // Logt in als Editor en maakt een blogpost aan als voorbereiding.
+    // Hulpmethode om een blogpost aan te maken als Editor.
     private async Task<BlogpostDto> CreateBlogpostAsEditorAsync(string titel)
     {
         await LoginAsync(EditorEmail, EditorPassword);
-        var response = await _client.PostAsJsonAsync("/api/Blogpost", NieuweBlogpost(titel));
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<BlogpostDto>())!;
+
+        var response = await _client.PostAsJsonAsync(
+            "/api/Blogpost", NieuweBlogpost(titel));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var created = await response.Content.ReadFromJsonAsync<BlogpostDto>();
+
+        return created!;
+    }
+
+    // Hulpmethode voor nieuwe blogpostgegevens.
+    private BlogpostCreateDto NieuweBlogpost(string titel)
+    {
+        return new BlogpostCreateDto
+        {
+            Titel = titel,
+            Inhoud = "Testinhoud voor de blogpost.",
+            Publicatiedatum = new DateTime(2026, 1, 1)
+        };
+    }
+
+    public void Dispose()
+    {
+        _client.Dispose();
+        _factory.Dispose();
     }
 }

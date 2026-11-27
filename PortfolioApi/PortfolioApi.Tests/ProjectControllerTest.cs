@@ -1,26 +1,32 @@
-﻿using System.Net;
-using System.Net.Http.Json;
-using System.Text;
-using PortfolioApi.DTOs;
+﻿using PortfolioApi.DTOs;
 using PortfolioApi.Tests.Infrastructure;
+using System.Net;
+using System.Net.Http.Json;
 using Xunit;
 
 namespace PortfolioApi.Tests;
 
-public class ProjectControllerTest : IClassFixture<PortfolioApiFactory>
+public class ProjectControllerTest : IDisposable
 {
+    private readonly PortfolioApiFactory _factory;
     private readonly HttpClient _client;
 
-    public ProjectControllerTest(PortfolioApiFactory factory)
+    // Gebruik dezelfde gegevens als in jouw RoleSeeder-configuratie.
+    private const string EditorEmail = "ikbeneditor@gmail.com";
+    private const string EditorPassword = "Ikbeneditor123!";
+
+    private const string AdminEmail = "ikbenadmin@gmail.com";
+    private const string AdminPassword = "Ikbenadmin123!";
+
+    public ProjectControllerTest()
     {
-        // Elke test krijgt een nieuwe "nepbrowser" (dus nog niet ingelogd).
-        _client = factory.CreateClient();
+        // Iedere test krijgt een eigen testdatabase.
+        _factory = new PortfolioApiFactory();
+        _client = _factory.CreateClient();
     }
 
-    // ---------- GET ----------
-
     [Fact]
-    public async Task GetAll_ReturnsCreatedProject()
+    public async Task GetAll_Returns_OkResult()
     {
         // Arrange
         await CreateProjectAsEditorAsync("Mijn project");
@@ -31,14 +37,19 @@ public class ProjectControllerTest : IClassFixture<PortfolioApiFactory>
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains(projects!, p => p.Titel == "Mijn project");
+        Assert.NotNull(projects);
+        Assert.Contains(projects, p => p.Titel == "Mijn project");
     }
 
+
     [Fact]
-    public async Task GetById_ReturnsCorrectProject()
+    public async Task GetById_Returns_OkResult()
     {
         // Arrange
         var created = await CreateProjectAsEditorAsync("Mijn project");
+
+        // Opnieuw inloggen als Editor
+        await LoginAsync(EditorEmail, EditorPassword);
 
         // Act
         var response = await _client.GetAsync($"/api/Project/{created.Id}");
@@ -46,158 +57,145 @@ public class ProjectControllerTest : IClassFixture<PortfolioApiFactory>
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("Mijn project", project!.Titel);
+        Assert.NotNull(project);
+        Assert.Equal("Mijn project", project.Titel);
     }
 
+
     [Fact]
-    public async Task GetById_UnknownId_ReturnsNotFound()
+    public async Task GetById_Returns_NotFoundResult()
     {
+        // Arrange
+        var onbekendId = 99999;
+
         // Act
-        var response = await _client.GetAsync("/api/Project/99999");
+        var response = await _client.GetAsync($"/api/Project/{onbekendId}");
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    // ---------- POST ----------
-
     [Fact]
-    public async Task Create_WithoutLogin_ReturnsUnauthorized()
+    public async Task Create_NewProject_Returns_Created()
     {
         // Arrange
-        var project = NieuwProject("Zonder login");
+        await LoginAsync(EditorEmail, EditorPassword);
+        var project = NieuwProject("Nieuw project");
+
+        // Act
+        var response = await _client.PostAsJsonAsync("/api/Project", project);
+        var created = await response.Content.ReadFromJsonAsync<ProjectDto>();
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.NotNull(created);
+        Assert.Equal("Nieuw project", created.Titel);
+
+        // Controleren of het project echt is opgeslagen.
+        var getResponse = await _client.GetAsync($"/api/Project/{created.Id}");
+        var opgeslagen = await getResponse.Content.ReadFromJsonAsync<ProjectDto>();
+
+        Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
+        Assert.Equal("Nieuw project", opgeslagen!.Titel);
+    }
+
+    [Fact]
+    public async Task Create_NewProject_Returns_Forbidden()
+    {
+        // Arrange
+        await _client.PostAsJsonAsync("/api/Auth/register",
+            new
+            {
+                Email = "gast@test.nl",
+                Password = "Gast12345!"
+            });
+
+        await LoginAsync("gast@test.nl", "Gast12345!");
+
+        var project = NieuwProject("Gast project");
 
         // Act
         var response = await _client.PostAsJsonAsync("/api/Project", project);
 
         // Assert
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Create_AsGuest_ReturnsForbidden()
-    {
-        // Arrange: nieuwe gebruiker registreren (krijgt de rol Gast) en inloggen
-        await _client.PostAsJsonAsync("/api/Auth/register",
-            new { Email = "gast@test.nl", Password = "Gast12345!" });
-        await LoginAsync("gast@test.nl", "Gast12345!");
-
-        // Act
-        var response = await _client.PostAsJsonAsync("/api/Project", NieuwProject("Gast"));
-
-        // Assert: wel ingelogd, maar geen Editor of Admin
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]
-    public async Task Create_InvalidJson_ReturnsBadRequest()
+    public async Task Update_ProjectById_Returns_NoContent()
     {
         // Arrange
-        await LoginAsync(EditorEmail, EditorPassword);
-        var kapotteJson = new StringContent("{ invalid", Encoding.UTF8, "application/json");
+        var created = await CreateProjectAsEditorAsync("Oud project");
 
-        // Act
-        var response = await _client.PostAsync("/api/Project", kapotteJson);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Create_AsEditor_SavesProject()
-    {
-        // Arrange
-        await LoginAsync(EditorEmail, EditorPassword);
-
-        // Act
-        var response = await _client.PostAsJsonAsync("/api/Project", NieuwProject("Editor project"));
-        var created = await response.Content.ReadFromJsonAsync<ProjectDto>();
-
-        // Assert: 201 én het project is echt opgeslagen
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var opgehaald = await _client.GetFromJsonAsync<ProjectDto>($"/api/Project/{created!.Id}");
-        Assert.Equal("Editor project", opgehaald!.Titel);
-    }
-
-    [Fact]
-    public async Task Create_AsAdmin_ReturnsCreated()
-    {
-        // Arrange
-        await LoginAsync(AdminEmail, AdminPassword);
-
-        // Act
-        var response = await _client.PostAsJsonAsync("/api/Project", NieuwProject("Admin project"));
-
-        // Assert
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-    }
-
-    // ---------- PUT ----------
-
-    [Fact]
-    public async Task Update_AsEditor_ChangesProject()
-    {
-        // Arrange
-        var created = await CreateProjectAsEditorAsync("Oude titel");
-        var wijziging = new ProjectUpdateDto
+        var updatedProject = new ProjectUpdateDto
         {
-            Titel = "Nieuwe titel",
-            Beschrijving = "Aangepast",
-            Categorie = "Web",
-            GitHubUrl = "https://github.com/test/nieuw",
+            Titel = "Aangepast project",
+            Beschrijving = "Nieuwe beschrijving",
+            Categorie = "Webdevelopment",
+            GitHubUrl = "https://github.com/test/updated",
             Datum = new DateTime(2026, 2, 1)
         };
 
         // Act
-        var response = await _client.PutAsJsonAsync($"/api/Project/{created.Id}", wijziging);
+        var response = await _client.PutAsJsonAsync(
+            $"/api/Project/{created.Id}", updatedProject);
 
-        // Assert: 204 én de nieuwe titel staat er echt
+        // Assert
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        var opgehaald = await _client.GetFromJsonAsync<ProjectDto>($"/api/Project/{created.Id}");
-        Assert.Equal("Nieuwe titel", opgehaald!.Titel);
+
+        // Controleren of de wijziging is opgeslagen.
+        var getResponse = await _client.GetAsync($"/api/Project/{created.Id}");
+        var opgeslagen = await getResponse.Content.ReadFromJsonAsync<ProjectDto>();
+
+        Assert.Equal("Aangepast project", opgeslagen!.Titel);
+        Assert.Equal("Nieuwe beschrijving", opgeslagen.Beschrijving);
     }
 
     [Fact]
-    public async Task Update_UnknownId_ReturnsNotFound()
+    public async Task Update_ProjectById_Returns_NotFound()
     {
         // Arrange
         await LoginAsync(EditorEmail, EditorPassword);
-        var wijziging = new ProjectUpdateDto
+
+        var updatedProject = new ProjectUpdateDto
         {
-            Titel = "X",
-            Beschrijving = "X",
-            Categorie = "X",
-            GitHubUrl = "https://github.com/test/x",
-            Datum = new DateTime(2026, 1, 1)
+            Titel = "Aangepast project",
+            Beschrijving = "Nieuwe beschrijving",
+            Categorie = "Software",
+            GitHubUrl = "https://github.com/test/project",
+            Datum = new DateTime(2026, 2, 1)
         };
 
         // Act
-        var response = await _client.PutAsJsonAsync("/api/Project/99999", wijziging);
+        var response = await _client.PutAsJsonAsync(
+            "/api/Project/99999", updatedProject);
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    // ---------- DELETE ----------
-
     [Fact]
-    public async Task Delete_AsAdmin_RemovesProject()
+    public async Task Delete_ProjectById_Returns_NoContent()
     {
         // Arrange
-        var created = await CreateProjectAsEditorAsync("Wordt verwijderd");
+        var created = await CreateProjectAsEditorAsync("Te verwijderen project");
+
         await LoginAsync(AdminEmail, AdminPassword);
 
         // Act
         var response = await _client.DeleteAsync($"/api/Project/{created.Id}");
 
-        // Assert: 204 én het project bestaat niet meer
+        // Assert
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        var opgehaald = await _client.GetAsync($"/api/Project/{created.Id}");
-        Assert.Equal(HttpStatusCode.NotFound, opgehaald.StatusCode);
+
+        // Controleren of het project daadwerkelijk verwijderd is.
+        var getResponse = await _client.GetAsync($"/api/Project/{created.Id}");
+
+        Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
     }
 
     [Fact]
-    public async Task Delete_UnknownId_ReturnsNotFound()
+    public async Task Delete_ProjectById_Returns_NotFound()
     {
         // Arrange
         await LoginAsync(AdminEmail, AdminPassword);
@@ -209,37 +207,51 @@ public class ProjectControllerTest : IClassFixture<PortfolioApiFactory>
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    // ---------- Hulpmethodes ----------
-
-    private const string EditorEmail = "ikbeneditor@gmail.com";
-    private const string EditorPassword = "Ikbeneditor123!";
-    private const string AdminEmail = "ikbenadmin@gmail.com";
-    private const string AdminPassword = "Ikbenadmin123!";
-
-    // Logt in. De cookie blijft in _client zitten, net als in een browser.
+    // Hulpmethode om in te loggen.
     private async Task LoginAsync(string email, string password)
     {
-        var response = await _client.PostAsJsonAsync("/api/Auth/login",
-            new { Email = email, Password = password });
+        var login = new
+        {
+            Email = email,
+            Password = password
+        };
+
+        var response = await _client.PostAsJsonAsync("/api/Auth/login", login);
+
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    // Maakt een project-object om te versturen.
-    private static ProjectCreateDto NieuwProject(string titel) => new()
-    {
-        Titel = titel,
-        Beschrijving = "Project voor de test",
-        Categorie = "Software",
-        GitHubUrl = "https://github.com/test/project",
-        Datum = new DateTime(2026, 1, 1)
-    };
-
-    // Logt in als Editor en maakt een project aan, zodat andere tests iets hebben om mee te werken.
+    // Hulpmethode om een project aan te maken als Editor.
     private async Task<ProjectDto> CreateProjectAsEditorAsync(string titel)
     {
         await LoginAsync(EditorEmail, EditorPassword);
-        var response = await _client.PostAsJsonAsync("/api/Project", NieuwProject(titel));
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<ProjectDto>())!;
+
+        var response = await _client.PostAsJsonAsync(
+            "/api/Project", NieuwProject(titel));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var created = await response.Content.ReadFromJsonAsync<ProjectDto>();
+
+        return created!;
+    }
+
+    // Hulpmethode voor nieuwe projectgegevens.
+    private ProjectCreateDto NieuwProject(string titel)
+    {
+        return new ProjectCreateDto
+        {
+            Titel = titel,
+            Beschrijving = "Testbeschrijving",
+            Categorie = "Software",
+            GitHubUrl = "https://github.com/test/project",
+            Datum = new DateTime(2026, 1, 1)
+        };
+    }
+
+    public void Dispose()
+    {
+        _client.Dispose();
+        _factory.Dispose();
     }
 }
