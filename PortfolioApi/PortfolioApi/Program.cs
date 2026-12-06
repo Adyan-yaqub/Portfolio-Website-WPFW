@@ -3,9 +3,9 @@ using Microsoft.EntityFrameworkCore;
 using PortfolioApi.Data;
 using PortfolioApi.Models;
 using PortfolioApi.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
-
 
 // Databaseverbinding
 builder.Services.AddDbContext<PortfolioDbContext>(options =>
@@ -23,12 +23,33 @@ builder.Services.AddIdentity<User, IdentityRole>(options =>
     options.Password.RequireNonAlphanumeric = true;
 })
 .AddEntityFrameworkStores<PortfolioDbContext>()
-.AddDefaultTokenProviders();    
+.AddDefaultTokenProviders();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.SameSite = SameSiteMode.None;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+});
+
 
 // Autorisatiebeleid
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy("CanEditPortfolio", policy => policy.RequireRole("Editor", "Admin")
     );
+
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("ReactFrontend", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+});
+
 
 // Controllers
 builder.Services.AddControllers();
@@ -49,6 +70,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseCors("ReactFrontend");
 app.UseAuthentication();
 app.UseAuthorization();
 

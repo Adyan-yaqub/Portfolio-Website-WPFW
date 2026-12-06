@@ -1,44 +1,117 @@
 import { useEffect, useState } from "react";
 import ProjectCard from "../components/ProjectCard.jsx";
+import ProjectForm from "../components/ProjectForm.jsx";
+import { useAuth } from "../auth/AuthContext.jsx";
+import { getProjects, createProject, updateProject, deleteProject} from "../api/projects.js";
 
 export default function ProjectsPage() {
-  // State is het geheugen van de pagina: de projecten en wat er nu getoond moet worden.
-  const [projects, setProjects] = useState([]);
-  const [status, setStatus] = useState("loading"); // loading, success, empty of error
+    const [projects, setProjects] = useState([]);
+    const [status, setStatus] = useState("loading");
+    const [showForm, setShowForm] = useState(false);
+    const [editingProject, setEditingProject] = useState(null);
+    const [message, setMessage] = useState("");
 
-  // useEffect draait nadat de pagina getoond is. Hier halen we de gegevens op.
-  useEffect(() => {
-    const controller = new AbortController(); // hiermee kunnen we een verzoek annuleren
+    const { canEdit } = useAuth();
 
-    async function load() {
-      try {
-        const response = await fetch("/projects.json", { signal: controller.signal });
-        if (!response.ok) throw new Error("Ophalen mislukt");
-        const data = await response.json();
-        if (controller.signal.aborted) return; // de pagina is al weg of vervangen
-        setProjects(data);
-        setStatus(data.length ? "success" : "empty"); // lege lijst = "empty"
-      } catch {
-        if (!controller.signal.aborted) setStatus("error");
-      }
+    async function loadProjects(signal) {
+        try {
+            const data = await getProjects({ signal });
+
+            if (signal?.aborted) return;
+
+            setProjects(data);
+            setStatus(data.length ? "success" : "empty");
+        } catch (error) {
+            if (signal?.aborted) return;
+
+            console.error("Projecten ophalen mislukt:", error);
+            setStatus("error");
+        }
     }
 
-    load();
-    return () => controller.abort(); // opruimen als de pagina verdwijnt
-  }, []); // [] = alleen bij het openen van de pagina
+    useEffect(() => {
+        const controller = new AbortController();
+        loadProjects(controller.signal);
+        return () => controller.abort();
+    }, []);
 
-  // Per status laten we iets anders zien.
-  if (status === "loading") return <p role="status">Projecten laden…</p>;
-  if (status === "error") return <p role="alert">Projecten ophalen mislukt.</p>;
-  if (status === "empty") return <p>Er zijn nog geen projecten.</p>;
+    async function handleSave(project) {
+        if (editingProject) {
+            await updateProject(editingProject.id, project);
+            setMessage("Project succesvol aangepast.");
+        } else {
+            await createProject(project);
+            setMessage("Project succesvol toegevoegd.");
+        }
 
-  return (
-    <section aria-label="Projecten">
-      <h2>Projecten</h2>
-      {/* map maakt voor elk project één kaart; key laat React elke kaart herkennen */}
-      {projects.map(project => (
-        <ProjectCard key={project.id} project={project} />
-      ))}
-    </section>
-  );
+        setEditingProject(null);
+        setShowForm(false);
+        await loadProjects();
+    }
+
+    async function handleDelete(id) {
+        if (!window.confirm("Weet je zeker dat je dit project wilt verwijderen?")) {
+            return;
+        }
+
+        try {
+            await deleteProject(id);
+            setMessage("Project succesvol verwijderd.");
+            await loadProjects();
+        } catch (error) {
+            setMessage(error.message || "Verwijderen mislukt.");
+        }
+    }
+
+    if (status === "loading") return <p role="status">Projecten laden...</p>;
+    if (status === "error") return <p role="alert">Projecten ophalen mislukt.</p>;
+
+    
+    return (
+        <section aria-label="Projecten">
+            <h2>Projecten</h2>
+
+            {canEdit && (
+                <button type="button" onClick={() => {
+                    setEditingProject(null);
+                    setShowForm(!showForm);
+                }}>
+                    Project toevoegen
+                </button>
+            )}
+
+            {message && <p role="status">{message}</p>}
+
+            {showForm && canEdit && (
+                <ProjectForm
+                    onSave={handleSave}
+                    onCancel={() => setShowForm(false)}
+                />
+            )}
+
+            {editingProject && canEdit && (
+                <ProjectForm
+                    key={editingProject.id}
+                    initialData={editingProject}
+                    onSave={handleSave}
+                    onCancel={() => setEditingProject(null)}
+                />
+            )}
+
+            {status === "empty" && <p>Er zijn nog geen projecten.</p>}
+
+            {projects.map(project => (
+                <ProjectCard
+                    key={project.id}
+                    project={project}
+                    canEdit={canEdit}
+                    onEdit={() => {
+                        setShowForm(false);
+                        setEditingProject(project);
+                    }}
+                    onDelete={() => handleDelete(project.id)}
+                />
+            ))}
+        </section>
+    );
 }
