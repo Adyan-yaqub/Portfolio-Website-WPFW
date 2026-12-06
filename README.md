@@ -1,110 +1,36 @@
-Portfolio Website – WPFW
+Portfolio Website – Full-Stack Webapplicatie
+Een persoonlijke portfolio-website die ik ontwikkel als onderdeel van mijn opleiding HBO-ICT Software Engineering aan De Haagse Hogeschool.
 
-1. Beschrijving
+Met dit project laat ik mijn vaardigheden zien op het gebied van frontend- en backendontwikkeling, databasebeheer en API-ontwikkeling.
 
-Dit project is een portfolio-website waarbij bezoekers projecten en blogposts kunnen bekijken. De frontend is gebouwd met React en de backend met ASP.NET Core 10. De backend communiceert met een SQL Server-database via Entity Framework Core.
+Gebruikte technologieën
+Frontend
 
-2. Benodigdheden
+React
+JavaScript
+HTML5 & CSS3
+Vite
+Backend
 
-Om het project lokaal te starten heb je nodig:
+C#
+ASP.NET Core Web API (.NET 10)
+Entity Framework Core
+ASP.NET Core Identity
+Database & hulpmiddelen
 
-.NET 10 SDK
+Microsoft SQL Server Express
+Git & GitHub
+Visual Studio / VS Code
+Swagger / OpenAPI
+Functionaliteiten
+Persoonlijke portfolio met projecten en blogberichten.
+REST API voor het beheren van portfolio-inhoud.
+Databasekoppeling met Entity Framework Core.
+CRUD-functionaliteiten voor projecten en blogberichten.
+Gebruikersregistratie en authenticatie.
+Rollen en toegangsrechten voor verschillende gebruikers.
+Responsief ontwerp voor verschillende schermformaten.
+Projectstatus
+De backend en database zijn ontwikkeld. Momenteel werk ik aan de React-frontend en de koppeling met mijn eigen API.
 
-Node.js en npm
-
-SQL Server Express
-
-Visual Studio of Visual Studio Code
-
-Een browser
-
-3. Database starten
-
-De applicatie gebruikt SQL Server Express met de databasenaam PortfolioApi.
-
-Controleer of SQL Server Express actief is en of de database beschikbaar is.
-
-De connection string staat in de configuratie van de backend. De lokale verbinding gebruikt:
-
-Server: LaptopvanAdyan\SQLEXPRESS
-
-Database: PortfolioApi
-
-De database wordt benaderd via Entity Framework Core.
-
-4. Backend starten
-
-Open de map Backend/PortfolioApi in de terminal.
-
-Voer de volgende opdrachten uit:
-
-dotnet restore
-dotnet build
-dotnet run
-
-De API is lokaal bereikbaar via:
-
-https://localhost:7293
-
-De Swagger-documentatie is beschikbaar via:
-
-https://localhost:7293/swagger
-
-5. Frontend starten
-
-Open een tweede terminal.
-
-Ga naar de map Frontend.
-
-Voer de volgende opdrachten uit:
-
-npm install
-npm run dev
-
-De React-frontend is lokaal bereikbaar via:
-
-http://localhost:5174
-
-De frontend communiceert met de backend via de API-client in src/api/client.js.
-
-6. Lokale koppeling
-
-De React-frontend verstuurt HTTP-verzoeken naar de ASP.NET Core API.
-
-De API verwerkt deze verzoeken en gebruikt Entity Framework Core om gegevens uit SQL Server op te halen of op te slaan.
-
-De CORS-configuratie in de backend staat communicatie toe vanaf http://localhost:5174.
-
-Voor authenticatie gebruikt de applicatie ASP.NET Core Identity met cookies. De frontend verstuurt deze cookies via credentials: "include".
-
-7. Gebruikersrollen en testaccounts
-
-Nieuwe gebruikers kunnen zich via de registratiepagina registreren. Zij krijgen automatisch de rol Gast.
-
-De rollen Editor en Admin worden via de backend en de RoleSeeder ingesteld.
-
-Eventueel ingestelde testaccountgegevens worden lokaal via User Secrets beheerd. Bekijk deze met:
-
-dotnet user-secrets list
-
-Gevoelige gegevens en wachtwoorden worden niet in de GitHub-repository opgeslagen.
-
-8. Build controleren
-
-Voer in de frontendmap het volgende commando uit:
-
-npm run build
-
-Dit controleert of de React-frontend succesvol gebouwd kan worden.
-
-Uitvoer: voeg hier de daadwerkelijke terminaluitvoer van npm run build toe.
-
-9. Backendtests uitvoeren
-
-Voer vanuit de backendmap of de map met de solution het volgende commando uit:
-
-dotnet test
-
-Dit voert de beschikbare backendtests uit.
-
-Uitvoer: voeg hier de daadwerkelijke terminaluitvoer van dotnet test toe.
+Dit project helpt mij mijn vaardigheden als Software Engineer verder te ontwikkelen, met aandacht voor full-stack ontwikkeling, veilige applicaties en gestructureerde code.
