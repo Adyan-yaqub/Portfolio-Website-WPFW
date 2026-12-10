@@ -6,6 +6,18 @@ using PortfolioApi.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("PortfolioWebsite", policy =>
+    {
+        policy.WithOrigins(
+                "http://127.0.0.1:5500",
+                "http://localhost:5500"
+            )
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
 
 // Databaseverbinding
 builder.Services.AddDbContext<PortfolioDbContext>(options =>
@@ -62,6 +74,7 @@ builder.Services.AddScoped<BlogpostService>();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+app.UseCors("PortfolioWebsite");
 
 if (app.Environment.IsDevelopment())
 {

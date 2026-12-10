@@ -3,7 +3,7 @@
 
   De projecten worden opgehaald uit de PortfolioApi.
 */
-const API_URL = "https://localhost:7293/api/Project";
+const API_URL = "http://localhost:5247/api/Project";
 
 const container = document.getElementById("project-container");
 const status = document.getElementById("status");
@@ -23,6 +23,9 @@ async function laadProjecten() {
 
     try {
         const response = await fetch(API_URL);
+        console.log("Opgehaalde projecten:", projecten);
+                toonProjecten(projecten);
+
 
         if (!response.ok) {
             throw new Error("Projecten konden niet worden opgehaald.");
