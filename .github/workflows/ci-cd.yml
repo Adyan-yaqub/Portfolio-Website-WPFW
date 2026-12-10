@@ -1,0 +1,91 @@
+name: Portfolio CI/CD
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+name: Portfolio CI/CD
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Backend testen en frontend bouwen
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Repository ophalen
+        uses: actions/checkout@v4
+
+      - name: .NET installeren
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Backend testen
+        run: dotnet test ./PortfolioApi/PortfolioApi.Tests/PortfolioApi.Tests.csproj --configuration Release
+
+      - name: Node.js installeren
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+
+      - name: Frontend dependencies installeren
+        working-directory: Frontend
+        run: npm ci
+
+      - name: Frontend productie-build
+        working-directory: Frontend
+        run: npm run build
+
+jobs:
+  build-and-test:
+    name: Backend testen en frontend bouwen
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Repository ophalen
+        uses: actions/checkout@v4
+
+      - name: .NET installeren
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Backend testen
+        run: dotnet test ./PortfolioApi/PortfolioApi.Tests/PortfolioApi.Tests.csproj --configuration Release
+
+      - name: Node.js installeren
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+
+      - name: Frontend dependencies installeren
+        working-directory: Frontend
+        run: npm ci
+
+      - name: Frontend productie-build
+        working-directory: Frontend
+        run: npm run build
