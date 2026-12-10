@@ -10,6 +10,7 @@ React
 JavaScript
 HTML5 & CSS3
 Vite
+
 Backend
 
 C#
@@ -17,6 +18,8 @@ ASP.NET Core Web API (.NET 10)
 Entity Framework Core
 ASP.NET Core Identity
 Database & hulpmiddelen
+Docker
+Microsoft Azure
 
 Microsoft SQL Server Express
 Git & GitHub
