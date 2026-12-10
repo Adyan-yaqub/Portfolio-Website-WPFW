@@ -1,4 +1,5 @@
 import { Link, Route, Routes, useNavigate } from "react-router";
+import {useState} from "react";
 import ProjectsPage from "./pages/ProjectsPage.jsx";
 import ProjectPage from "./pages/ProjectPage.jsx";
 import BlogpostsPage from "./pages/BlogpostsPage.jsx";
@@ -6,6 +7,7 @@ import BlogpostPage from "./pages/BlogpostPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import { useAuth } from "./auth/AuthContext.jsx";
+import Weather from "./components/Weather";
 import logo from "../logo.png";
 
 
@@ -21,9 +23,7 @@ function HomePage() {
 
             <section aria-label="Weergegevens">
                 <h2>Het weer</h2>
-                <p id="weer-text">
-                    Weergegevens worden geladen...
-                </p>
+             <Weather />
             </section>
         </section>
     );
@@ -55,14 +55,145 @@ function WhoamiPage() {
 }
 
 // Tijdelijke pagina totdat de oorspronkelijke inhoud is omgezet
+
 function ContactPage() {
+    const [naam, setNaam] = useState("");
+    const [email, setEmail] = useState("");
+    const [onderwerp, setOnderwerp] = useState("");
+    const [bericht, setBericht] = useState("");
+    const [fouten, setFouten] = useState({});
+    const [status, setStatus] = useState("");
+
+    function handleSubmit(event) {
+        event.preventDefault();
+
+        const nieuweFouten = {};
+
+        if (!naam.trim()) {
+            nieuweFouten.naam = "Vul je naam in.";
+        }
+
+        if (!email.trim()) {
+            nieuweFouten.email = "Vul je e-mailadres in.";
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            nieuweFouten.email = "Vul een geldig e-mailadres in.";
+        }
+
+        if (!bericht.trim()) {
+            nieuweFouten.bericht = "Vul een bericht in.";
+        } else if (bericht.trim().length < 10) {
+            nieuweFouten.bericht = "Je bericht moet minimaal 10 tekens bevatten.";
+        }
+
+        setFouten(nieuweFouten);
+
+        if (Object.keys(nieuweFouten).length > 0) {
+            setStatus("Controleer de verplichte velden.");
+            return;
+        }
+
+        setStatus(
+            "Het formulier is ingevuld. Het daadwerkelijk versturen van berichten moet nog gekoppeld worden."
+        );
+    }
+
     return (
-        <section>
-            <h1>Contactformulier</h1>
-            <p>De oorspronkelijke inhoud van deze pagina wordt nog omgezet.</p>
-        </section>
+        <>
+            <section className="intro">
+                <h1>Contact</h1>
+                <p>
+                    Heb je een vraag of wil je contact opnemen?
+                    Vul dan het formulier hieronder in.
+                </p>
+            </section>
+
+            <section className="formulier" aria-labelledby="formulier-titel">
+                <h2 id="formulier-titel">Stuur een bericht</h2>
+                <h5>Velden met een * zijn verplicht</h5>
+
+                <form
+                    className="formulier"
+                    id="contactformulier"
+                    onSubmit={handleSubmit}
+                    noValidate
+                >
+                    <div className="formulier-controle">
+                        <label htmlFor="naam">Naam*</label>
+                        <input
+                            type="text"
+                            id="naam"
+                            name="naam"
+                            placeholder="Jan"
+                            value={naam}
+                            onChange={(e) => setNaam(e.target.value)}
+                            required
+                            aria-describedby="naam-fout"
+                            aria-invalid={Boolean(fouten.naam)}
+                        />
+                        <small id="naam-fout" role="alert">
+                            {fouten.naam}
+                        </small>
+                    </div>
+
+                    <div className="formulier-controle">
+                        <label htmlFor="email">E-mailadres*</label>
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="jan@example.com"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            required
+                            aria-describedby="email-fout"
+                            aria-invalid={Boolean(fouten.email)}
+                        />
+                        <small id="email-fout" role="alert">
+                            {fouten.email}
+                        </small>
+                    </div>
+
+                    <div className="formulier-controle">
+                        <label htmlFor="onderwerp">Onderwerp</label>
+                        <input
+                            type="text"
+                            id="onderwerp"
+                            name="onderwerp"
+                            placeholder="Waar gaat je vraag over?"
+                            value={onderwerp}
+                            onChange={(e) => setOnderwerp(e.target.value)}
+                        />
+                    </div>
+
+                    <div className="formulier-controle">
+                        <label htmlFor="bericht">Bericht*</label>
+                        <textarea
+                            id="bericht"
+                            name="bericht"
+                            placeholder="Typ hier je bericht..."
+                            value={bericht}
+                            onChange={(e) => setBericht(e.target.value)}
+                            required
+                            minLength={10}
+                            aria-describedby="bericht-fout"
+                            aria-invalid={Boolean(fouten.bericht)}
+                        />
+                        <small id="bericht-fout" role="alert">
+                            {fouten.bericht}
+                        </small>
+                    </div>
+
+                    <button type="submit">Versturen</button>
+
+                    <p role="status" aria-live="polite">
+                        {status}
+                    </p>
+                </form>
+            </section>
+        </>
     );
 }
+
 
 export default function App() {
     const { user, isLoggedIn, loading, logout } = useAuth();

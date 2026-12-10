@@ -131,3 +131,81 @@ footer a:hover {
         padding: 15px;
     }
 }
+
+
+/* Contactformulier */
+
+.intro {
+    background-color: #1e3a8a;
+    color: #ffffff;
+    text-align: center;
+    padding: 3rem 1rem;
+    border-radius: 12px;
+}
+
+.intro h1 {
+    color: #ffffff;
+}
+
+.formulier {
+    max-width: 40rem;
+    margin: 2rem auto;
+    padding: 1.5rem;
+    background-color: #ffffff;
+    border-radius: 8px;
+}
+
+.formulier h2 {
+    color: #1e3a8a;
+}
+
+.formulier-controle small {
+    display: block;
+    color: red;
+}
+
+.formulier-controle small:empty {
+    display: none;
+}
+
+.formulier-controle input,
+.formulier-controle textarea,
+.formulier input {
+    display: block;
+    width: 100%;
+    padding: 0.7rem;
+    margin-top: 0.3rem;
+    font: inherit;
+    border: 1px solid #1a1a1a;
+    border-radius: 6px;
+}
+
+.formulier textarea {
+    min-height: 150px;
+    resize: vertical;
+}
+
+.formulier button {
+    margin-top: 1rem;
+    padding: 0.7rem 1.2rem;
+    color: #ffffff;
+    background-color: #1e3a8a;
+    border: 0;
+    border-radius: 6px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.formulier button:hover {
+    background-color: #1d4ed8;
+}
+
+.formulier input:focus,
+.formulier textarea:focus {
+    outline: 2px solid #1d4ed8;
+    outline-offset: 2px;
+}
+
+.formulier [aria-invalid="true"] {
+    border: 2px solid red;
+}

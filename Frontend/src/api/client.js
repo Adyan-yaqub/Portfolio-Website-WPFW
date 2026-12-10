@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "https://localhost:7293";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
 
 export async function apiRequest(endpoint, options = {}) {
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
@@ -10,9 +10,7 @@ export async function apiRequest(endpoint, options = {}) {
         },
     });
 
-    if (response.status === 204) {
-        return null;
-    }
+    if (response.status === 204) return null;
 
     const text = await response.text();
 
@@ -22,9 +20,7 @@ export async function apiRequest(endpoint, options = {}) {
         throw error;
     }
 
-    if (!text) {
-        return null;
-    }
+    if (!text) return null;
 
     try {
         return JSON.parse(text);

@@ -1,13 +1,23 @@
+
 # Visual Studio
 .vs/
 **/.vs/
 
 # .NET buildbestanden
-bin/
-obj/
+**/bin/
+**/obj/
 
 # Tijdelijke bestanden
 *.user
 *.suo
 *.cache
 *.vsidx
+
+# Omgevingsbestanden en geheimen
+.env
+.env.*
+!.env.example
+
+# Frontend buildbestanden
+**/node_modules/
+**/dist/
