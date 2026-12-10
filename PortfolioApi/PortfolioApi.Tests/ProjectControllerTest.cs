@@ -2,6 +2,7 @@
 using PortfolioApi.Tests.Infrastructure;
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
 namespace PortfolioApi.Tests;
@@ -20,9 +21,13 @@ public class ProjectControllerTest : IDisposable
 
     public ProjectControllerTest()
     {
-        // Iedere test krijgt een eigen testdatabase.
-        _factory = new PortfolioApiFactory();
-        _client = _factory.CreateClient();
+       _factory = new PortfolioApiFactory();
+
+    _client = _factory.CreateClient(
+    new WebApplicationFactoryClientOptions
+    {
+        BaseAddress = new Uri("https://localhost")
+    });
     }
 
     [Fact]

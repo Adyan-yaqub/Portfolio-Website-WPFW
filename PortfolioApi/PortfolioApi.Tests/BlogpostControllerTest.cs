@@ -2,6 +2,7 @@
 using PortfolioApi.Tests.Infrastructure;
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
 namespace PortfolioApi.Tests;
@@ -25,7 +26,11 @@ public class BlogpostControllerTest : IDisposable
     public BlogpostControllerTest()
     {
         _factory = new PortfolioApiFactory();
-        _client = _factory.CreateClient();
+        _client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost")
+            });
     }
 
     [Fact]
