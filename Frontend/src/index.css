@@ -209,3 +209,42 @@ footer a:hover {
 .formulier [aria-invalid="true"] {
     border: 2px solid red;
 }
+
+.voettekst {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 2rem;
+    background-color: #1e3a8a;
+    color: #ffffff;
+}
+
+.voettekst p {
+    margin: 0;
+}
+
+.voettekst-links ul {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.voettekst-links li {
+    display: inline;
+}
+
+.voettekst-links a {
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 16px;
+}
+
+.voettekst-links a:hover {
+    text-decoration: underline;
+}
+

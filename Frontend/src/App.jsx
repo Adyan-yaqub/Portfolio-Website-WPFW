@@ -282,6 +282,35 @@ export default function App() {
                     © 2026 Adyan Yaqub · Software Engineering student aan
                     De Haagse Hogeschool
                 </p>
+
+                <footer className="voettekst">
+
+    <nav aria-label="Contact en sociale media" className="voettekst-links">
+        <ul>
+            <li>
+                <a href="mailto:yaqubadyan@gmail.com">E-mail</a>
+            </li>
+            <li>
+                <a
+                    href="https://nl.linkedin.com/in/adyan-yaqub-0ba299218"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    LinkedIn
+                </a>
+            </li>
+            <li>
+                <a
+                    href="https://github.com/adyan-yaqub"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    GitHub
+                </a>
+            </li>
+        </ul>
+    </nav>
+</footer>
             </footer>
         </>
     );
