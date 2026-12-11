@@ -24,7 +24,7 @@ jobs:
       - name: .NET installeren
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: '10.0.x'
 
       - name: Backend testen
         run: dotnet test ./PortfolioApi/PortfolioApi.Tests/PortfolioApi.Tests.csproj --configuration Release
@@ -32,7 +32,7 @@ jobs:
       - name: Node.js installeren
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: '22'
           cache: npm
           cache-dependency-path: Frontend/package-lock.json
 
@@ -43,3 +43,39 @@ jobs:
       - name: Frontend productie-build
         working-directory: Frontend
         run: npm run build
+
+  publish-images:
+    name: Docker-images publiceren naar Azure
+    needs: build-and-test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Repository ophalen
+        uses: actions/checkout@v4
+
+      - name: Inloggen bij Azure Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: adyanportfolioacr.azurecr.io
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      - name: Frontend image bouwen en publiceren
+        uses: docker/build-push-action@v6
+        with:
+          context: ./Frontend
+          push: true
+          tags: |
+            adyanportfolioacr.azurecr.io/portfolio-frontend:latest
+            adyanportfolioacr.azurecr.io/portfolio-frontend:${{ github.sha }}
+
+      - name: Backend image bouwen en publiceren
+        uses: docker/build-push-action@v6
+        with:
+          context: ./PortfolioApi
+          file: ./PortfolioApi/Dockerfile
+          push: true
+          tags: |
+            adyanportfolioacr.azurecr.io/portfolio-api:latest
+            adyanportfolioacr.azurecr.io/portfolio-api:${{ github.sha }}
