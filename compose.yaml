@@ -22,6 +22,7 @@ services:
       start_period: 30s
     restart: unless-stopped
 
+
   api:
     build:
       context: ./PortfolioApi
@@ -31,6 +32,10 @@ services:
       ASPNETCORE_URLS: http://+:8080
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: "Server=db,1433;Database=PortfolioApi;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True"
+      TestUsers__AdminEmail: ${ADMIN_EMAIL}
+      TestUsers__AdminPassword: ${ADMIN_PASSWORD}
+      TestUsers__EditorEmail: ${EDITOR_EMAIL}
+      TestUsers__EditorPassword: ${EDITOR_PASSWORD}
     depends_on:
       db:
         condition: service_healthy
